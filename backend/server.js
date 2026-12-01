@@ -3,12 +3,14 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { GoogleGenAI } from "@google/genai";
-
+import mongoose from "mongoose";
+import authRoutes from "./routes/authRoutes.js";
 const app = express();
 const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
 
 if (!process.env.GEMINI_API_KEY) {
     console.error("GEMINI_API_KEY is missing from .env");
@@ -81,6 +83,17 @@ Student question: ${question.trim()}
     }
 });
 
-app.listen(PORT, () => {
-    console.log(`CampusStart backend running on port ${PORT}`);
-});
+// app.listen(PORT, () => {
+//     console.log(`CampusStart backend running on port ${PORT}`);
+// });
+mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+        console.log("MongoDB connected successfully!");
+
+        app.listen(PORT, () => {
+            console.log(`CampusStart backend running on port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("MongoDB connection failed:", error.message);
+    });

@@ -57,9 +57,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
 @Composable
 fun CampusApp() {
     val navController = rememberNavController()
+    var isLoggedIn by remember { mutableStateOf(false) }
+    var studentName by remember { mutableStateOf("") }
 
     val items = listOf(
         Triple("Home", "home", "🏠"),
@@ -67,7 +70,6 @@ fun CampusApp() {
         Triple("Documents", "documents", "📄"),
         Triple("Tasks", "tasks", "✅"),
         Triple("AI Assistant", "ai", "🤖")
-
     )
 
     val currentRoute = navController
@@ -77,31 +79,33 @@ fun CampusApp() {
     Scaffold(
         containerColor = Background,
         bottomBar = {
-            NavigationBar(
-                containerColor = Color.White
-            ) {
-                items.forEach { item ->
-                    NavigationBarItem(
-                        selected = currentRoute == item.second,
-                        onClick = {
-                            navController.navigate(item.second) {
-                                popUpTo("home") {
-                                    saveState = true
+            if (isLoggedIn) {
+                NavigationBar(
+                    containerColor = Color.White
+                ) {
+                    items.forEach { item ->
+                        NavigationBarItem(
+                            selected = currentRoute == item.second,
+                            onClick = {
+                                navController.navigate(item.second) {
+                                    popUpTo("home") {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
+                            },
+                            icon = {
+                                Text(
+                                    text = item.third,
+                                    fontSize = 20.sp
+                                )
+                            },
+                            label = {
+                                Text(item.first)
                             }
-                        },
-                        icon = {
-                            Text(
-                                text = item.third,
-                                fontSize = 20.sp
-                            )
-                        },
-                        label = {
-                            Text(item.first)
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -109,11 +113,48 @@ fun CampusApp() {
 
         NavHost(
             navController = navController,
-            startDestination = "home",
+            startDestination = "login",
             modifier = Modifier.padding(padding)
         ) {
+
+            composable("login") {
+                LoginScreen(
+                    onLoginSuccess = { response ->
+                        studentName = response
+                            .getJSONObject("student")
+                            .getString("fullName")
+
+                        isLoggedIn = true
+
+                        navController.navigate("home") {
+                            popUpTo("login") {
+                                inclusive = true
+                            }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate("register")
+                    }
+                )
+            }
+
+            composable("register") {
+                RegisterScreen(
+                    onRegisterSuccess = {
+                        navController.navigate("login") {
+                            popUpTo("register") {
+                                inclusive = true
+                            }
+                        }
+                    },
+                    onNavigateToLogin = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable("home") {
-                HomeScreen()
+                HomeScreen(studentName = studentName)
             }
 
             composable("campus") {
@@ -134,6 +175,7 @@ fun CampusApp() {
         }
     }
 }
+
 
 @Composable
 fun ScreenHeading(
@@ -160,8 +202,9 @@ fun ScreenHeading(
     }
 }
 
+
 @Composable
-fun HomeScreen() {
+fun HomeScreen(studentName: String)  {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -193,7 +236,7 @@ fun HomeScreen() {
                 modifier = Modifier.padding(22.dp)
             ) {
                 Text(
-                    text = "Welcome, Student! 👋",
+                    text = "Welcome, $studentName! 👋",
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
